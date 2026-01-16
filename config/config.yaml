@@ -1,72 +1,26 @@
-SeqType: "<WGS/WES/Panel>"
+SeqType: "WES"
 
-library_prep_kit: "<libraryprepkit>" # needed for read group assignment defaults to Unknown
+library_prep_kit: "SureSelect_Human_All_Exon_V7" # needed for read group assignment defaults to Unknown
 
-pid: <Paitient ID> # Patient ID as mentioned in the metadata file
+pid: T-NHL-test # Patient ID as mentioned in the metadata file
 
-sample: <Sample Name> # Sample name as mentioned in the metadata file
+sample: test # Sample name as mentioned in the metadata file
 
-metadata: /Path/to/metadata.csv # Must be absolute path to the metadata file.
+work_dir: /dh-projects/T-NHL-chapuy/scratch # Must be absolute path to the work directory
 
-work_dir: /Path/to/work_dir # Must be absolute path to the work directory
+log_dir: /dh-projects/T-NHL-chapuy/scratch/log_dir # Must be absolute path to the log directory, if not provided defaults to work_dir/logs
 
-log_dir: /Path/to/log_dir # Must be absolute path to the log directory, if not provided defaults to work_dir/logs
+genome: /applications/otp/reference-genomes/bwa06_1KGRef_PhiX/hs37d5_PhiX.fa # Fasta file to the reference genome
 
-genome: /Path/to/genome.fa # Fasta file to the reference genome
+dbsnp: /applications/otp/ngs_share_complete/assemblies/hg19_GRCh37_1000genomes/databases/dbSNP/dbSNP_147/00-All.vcf.gz # required for Base Quality score recalibration
 
-dbsnp: /Path/to/dbsnp_all_vcf.gz # required for Base Quality score recalibration
+target_regions: /dh-projects/T-NHL-chapuy/raw_data/SureSelect_Human_All_Exon_V7_Regions_ohnechr.bed # Bed file containing the target regions for the analysis only required if SeqType is Panel/WES
 
-trim_adapters: <True/False> # True if adapter trimming is required, False if not required
+bait_regions: /dh-projects/T-NHL-chapuy/raw_data/SureSelect_Human_All_Exon_V7_Covered_ohnechr.bed # Bed file containing the bait regions for the analysis only required if SeqType is Panel/WES, if not provided a bait file will be generated from the target file
 
-Adapter_R1: [
-    "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA",
-    "AGATCGGAAGAGCACACGTCTGAAC",
-    "TGGAATTCTCGGGTGCCAAGG",
-    "AGATCGGAAGAGCACACGTCT",
-    "CTGTCTCTTATACACATCT",
-    "AGATGTGTATAAGAGACAG",
-  ] # list of adatapter sequences for R1 reads can be empty list or ignored if trim_adapters is False
+chrom_sizes: /applications/otp/reference-genomes/bwa06_1KGRef_PhiX/stats/hg19_chrTotalLength.tsv
+dict_genome: /applications/otp/reference-genomes/bwa06_1KGRef_PhiX/hs37d5_PhiX.dict
 
-Adapter_R3: [
-    "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT",
-    "AGATCGGAAGAGCGTCGTGTAGGGA",
-    "TGGAATTCTCGGGTGCCAAGG",
-    "AGATCGGAAGAGCACACGTCT",
-    "CTGTCTCTTATACACATCT",
-    "AGATGTGTATAAGAGACAG",
-  ] # list of adatapter sequences for R1 reads can be empty list or ignored if trim_adapters is False
+max_coverage: 10000
 
-target_regions: /Path/to/target_regions.bed # Bed file containing the target regions for the analysis only required if SeqType is Panel/WES
-
-bait_regions: /Path/to/bait_regions.bed # Bed file containing the bait regions for the analysis only required if SeqType is Panel/WES, if not provided a bait file will be generated from the target file
-
-chrom_sizes: /Path/to/chrom_sizes.tsv # Tab separated file containing the chromosome names and their lengths should match the reference genome
-dict_genome: /Path/to/genome.dict # Dictionary file for the reference genome
-
-#Parameters for Read_Grouping
-group_allowed_edits: 0
-group_min_mapq: 20
-group_strategy: Adjacency
-
-# Configuration for consensus calling
-consensus_min_reads: 1
-consensus_min_base_qual: 2
-consensus_min_input_base_mapq: 10
-consensus_error_rate_pre_umi: 45
-consensus_error_rate_post_umi: 30
-
-# Configuration for consensus filter
-filter_min_reads: 3
-filter_min_base_qual: 2
-filter_max_base_error_rate: 0.1
-filter_max_read_error_rate: 0.05
-filter_max_no_call_fraction: 0.2
-
-# Configuration when UMI present in R1 and R2 files
-read_structure: 8M143T 8M143T
-
-# Correct UMI based on list of UMI's
-correct_umi: True
-correct_umi_max_mismatches: 3
-correct_umi_min_distance: 1
-umi_file: /path/to/umi.txt
+bamfile: /dh-projects/T-NHL-chapuy/raw_data/new_data1/Exome_Seq/tumor/p902sTUD-34.recal.bam
