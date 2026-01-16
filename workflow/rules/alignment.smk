@@ -1,26 +1,24 @@
-rule query_name_sort:
-    input:
-        bamfile=bamfile,
-    output:
-        bam=temp(wrkdir / "alignments" / "{sample}.qsorted.bam"),
-    conda:
-        "../envs/samtools.yaml"
-    threads: 8
-    params:
-        mem_thread=8000,
-    resources:
-        mem_mb=9 * 8000,
-        runtime=24 * 60,
-        nodes=1,
-        tmpdir=scratch_dir,
-    log:
-        logdir / "samtools/{sample}_sort.log",
-    message:
-        "Sorting and indexing recalibrated bam file"
-    shell:
-        " ( "
-        " samtools sort -n --threads 8 -m{params.mem_thread}m -T {resources.tmpdir} -o {output.bam} {input.bamfile} "
-        " )"
+# def getFastq(wildcards, metadata, trim_adapters):
+#     if trim_adapters:
+#         fastq_r1=[
+#             wrkdir / "fastq" / wildcards.run_id / "cutadapt" / (wildcards.sample+"_R1_"+wildcards.lane+"_trim.fastq.gz"),
+#             wrkdir / "fastq" / wildcards.run_id / "cutadapt" / (wildcards.sample+"_R2_"+wildcards.lane+"_trim.fastq.gz")
+#         ]
+#     else:
+#         fastq_r1 = (
+#             metadata[
+#                 (metadata["RUN_ID"] == wildcards.run_id)
+#                 & (metadata["LANE_NO"] == wildcards.lane)
+#                 & (metadata["SAMPLE_NAME"] == wildcards.sample)
+#             ]
+#             .sort_values("READ")["FASTQ_FILE"]
+#             .values
+#         )
+#     if len(fastq_r1) != 2:
+#         print(fastq_r1)
+#         raise ValueError("Expected to two file R1 and R2")
+
+#     return fastq_r1
 
 
 rule bwa_map:
@@ -30,33 +28,69 @@ rule bwa_map:
     """
     input:
         genome=genome,
-        fastq_r1=temp(
-            wrkdir / "fastq" / "{run_id}" / "cutadapt" / "{sample}_R1_trim.fastq.gz"
-        ),
-        fastq_r2=temp(
-            wrkdir / "fastq" / "{run_id}" / "cutadapt" / "{sample}_R2_trim.fastq.gz"
-        ),
-    output:
-        temp(wrkdir / "alignments" / "{sample}_aln.bam"),
+        fastq_r1=lambda wc: getFastq(wc, metadata, wrkdir, config["trim_adapters"]),
     params:
-        library_prep_kit=library_prep_kit,
-        pid=config["pid"],
-        sample=config["sample"],
-        extra_preprocess="",
-    threads: 24
+        RG=lambda wc: "'@RG\\tID:"
+        + wc.run_id
+        + "_"
+        + wc.lane
+        + "\\tSM:"
+        + config["pid"]
+        + "_"
+        + config["sample"]
+        + "\\tLB:"
+        + config["pid"]
+        + "_"
+        + config["sample"]
+        + "\\tPL:ILLUMINA'",
+    output:
+        temp(wrkdir / "alignments" / "{run_id}" / "{sample}_aln_{lane}.bam"),
+    threads: 8
     resources:
-        mem_mb=24000,
+        mem_mb=20000,
         runtime=72 * 60,
         nodes=1,
         tmpdir=scratch_dir,
     conda:
-        "../envs/bwa.yaml"
+        "../envs/samtools.yaml"
     message:
         "First pass alignemnt. Aligning reads to the genome using BWA."
     log:
-        logdir / "bwa" / "first_pass_align_{sample}.log",
+        logdir / "bwa" / "first_pass_align_{run_id}_{sample}_{lane}.log",
     shell:
-        "("
-        'bwa mem -Y -K 150000000 -t {threads} -p {input.genome} -R "@RG\\tID:A\\tLB:{params.library_prep_kit}\\tSM:{params.pid}_{params.sample}\\tPL:ILLUMINA" - '
+        "bwa mem -Y -K 150000000 -t {threads} -R {params.RG} {input.genome} {input.fastq_r1} "
         "| samtools view -b - > {output}"
-        ")"
+
+
+rule merge:
+    """
+    Merging bam files from different lanes/runs
+    """
+    input:
+        expand(
+            wrkdir / "alignments" / "{run_id}" / "{sample}_aln_{lane}.bam",
+            filtered_product,
+            run_id=RUN_ID,
+            sample=config["pid"] + "_" + config["sample"],
+            lane=LANE,
+        ),
+    output:
+        bam=temp(wrkdir / "alignments" / "{sample}.merged.bam"),
+    threads: 24
+    resources:
+        mem_mb=8000,
+        runtime=72 * 60,
+        nodes=1,
+        tmpdir=scratch_dir,
+    conda:
+        "../envs/samtools.yaml"
+    message:
+        "Merging bam files from different lanes/runs."
+    log:
+        logdir / "samtools/{sample}_merge.log",
+    shell:
+        " if [ $(echo {input} | wc -w) -eq 1 ]; then "
+        " mv {input[0]} {output.bam}; "
+        " else "
+        "  samtools merge --threads {threads} -f {output.bam} {input}; "
+        "fi"

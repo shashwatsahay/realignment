@@ -2,10 +2,6 @@
 # To maintain the same input and output files we create links instead of running cutadapt
 
 
-# rule bam2fq:
-#     """
-#     sometime input can be
-#     """
 rule create_adapter_fastq:
     params:
         adapt_1=adapter_seq_r1,
@@ -90,7 +86,7 @@ rule fastqc:
             / "fastq"
             / "{run_id}"
             / "cutadapt"
-            / "{sample}_{read}_trim.fastq.gz"
+            / "{sample}_{read}_{lane}_trim.fastq.gz"
         ),
     output:
         html_r1=(
@@ -98,17 +94,17 @@ rule fastqc:
             / "fastq"
             / "{run_id}"
             / "cutadapt"
-            / "{sample}_{read}_trim_fastqc.html"
+            / "{sample}_{read}_{lane}_trim_fastqc.html"
         ),
         zip_r1=(
             wrkdir
             / "fastq"
             / "{run_id}"
             / "cutadapt"
-            / "{sample}_{read}_trim_fastqc.zip"
+            / "{sample}_{read}_{lane}_trim_fastqc.zip"
         ),
     log:
-        logdir / "fastqc/{run_id}_{sample}_{read}.log",
+        logdir / "fastqc/{run_id}_{sample}_{read}_{lane}.log",
     threads: 1
     resources:
         mem_mb=1000,

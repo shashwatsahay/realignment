@@ -10,25 +10,52 @@ container: "docker://condaforge/mambaforge"
 
 
 include: "rules/common.smk"  #done
+include: "rules/sort_index.smk"  #done
 # include: "rules/create_links.smk"
 # include: "rules/umi_based_rules.smk"  #done
-# include: "rules/adapter_trimming.smk"  #done
+include: "rules/adapter_trimming.smk"  #done
 include: "rules/alignment.smk"  #done
 include: "rules/duplicate_marking.smk"  #done
 include: "rules/flagstatt.smk"  #done
-include: "rules/metrics.smk"  #done
+include: "rules/metric_hsmetrics.smk"  #done
+include: "rules/metric_insert_size.smk"  #done
+include: "rules/metric_mosdepth.smk"  #done
+include: "rules/metric_wgs_coverage.smk"  #done
 include: "rules/recalibration.smk"  #done
-include: "rules/sort_index.smk"  #done
 
 
 rule all:
     input:
         expand(
-            wrkdir / "alignments" / "{sample}.dedup.recall.sorted.bam",
+            wrkdir
+            / "fastq"
+            / "{run_id}"
+            / "cutadapt"
+            / "{sample}_{read}_{lane}_trim_fastqc.html",
+            filtered_product_2,
+            run_id=RUN_ID,
+            sample=config["pid"] + "_" + config["sample"],
+            lane=LANE,
+            read=["R1", "R2"],
+        ),
+        expand(
+            wrkdir
+            / "fastq"
+            / "{run_id}"
+            / "cutadapt"
+            / "{sample}_{read}_{lane}_trim_fastqc.zip",
+            filtered_product_2,
+            run_id=RUN_ID,
+            sample=config["pid"] + "_" + config["sample"],
+            lane=LANE,
+            read=["R1", "R2"],
+        ),
+        expand(
+            wrkdir / "alignments" / "{sample}_dedup.recall.cram",
             sample=config["pid"] + "_" + config["sample"],
         ),
         expand(
-            wrkdir / "alignments" / "{sample}.dedup.recall.sorted.bam.bai",
+            wrkdir / "alignments" / "{sample}_dedup.recall.cram.crai",
             sample=config["pid"] + "_" + config["sample"],
         ),
         expand(
@@ -36,9 +63,9 @@ rule all:
             sample=config["pid"] + "_" + config["sample"],
         ),
         expand(
-            wrkdir / "metrics" / "{sample}.{ext}.flagstat",
+            wrkdir / "metrics" / "{sample}_{ext}.flagstat",
             sample=config["pid"] + "_" + config["sample"],
-            ext=["dedup.recall.sorted"],
+            ext=["dedup.recall"],
         ),
         expand(
             wrkdir / "metrics" / "{sample}_insert_size_metrics.txt",
@@ -53,11 +80,11 @@ rule all:
             sample=config["pid"] + "_" + config["sample"],
         ),
         expand(
-            wrkdir / "metrics" / "{sample}.recal_data.table",
+            wrkdir / "metrics" / "{sample}_recal_data.table",
             sample=config["pid"] + "_" + config["sample"],
         ),
         expand(
-            wrkdir / "metrics" / "{sample}.covariates.pdf",
+            wrkdir / "metrics" / "{sample}_covariates.pdf",
             sample=config["pid"] + "_" + config["sample"],
         ),
         expand(

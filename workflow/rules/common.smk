@@ -130,14 +130,14 @@ if "trim_adapters" not in config or (not config["trim_adapters"]):
     adapter_seq_r2 = None
 else:
     if config["trim_adapters"]:
-        if "Adapter_R1" not in config:
+        if "adapter_forward_read" not in config:
             raise ValueError("Adapter sequence for R1 not provided")
         else:
-            adapter_seq_r1 = config["Adapter_R1"]
-        if "Adapter_R3" not in config:
+            adapter_seq_r1 = config["adapter_forward_read"]
+        if "adapter_reverse_read" not in config:
             raise ValueError("Adapter sequence for R3 not provided")
         else:
-            adapter_seq_r2 = config["Adapter_R3"]
+            adapter_seq_r2 = config["adapter_reverse_read"]
 
 
 if "max_coverage" not in config:
@@ -145,4 +145,106 @@ if "max_coverage" not in config:
     max_coverage = 10000
 else:
     max_coverage = config["max_coverage"]
+
+
+# Create a set of valid combination for run lane and read ids
+
+LANE = metadata["LANE_NO"].unique().tolist()
+RUN_ID = metadata["RUN_ID"].unique().tolist()
+
+
+def filter_combinator(combinator, allow_list):
+    def filtered_combinator(*args, **kwargs):
+        for wc_comb in combinator(*args, **kwargs):
+            # print(wc_comb)
+            if frozenset(wc_comb) in allow_list:
+                yield wc_comb
+
+    # print("hi")
+    return filtered_combinator
+
+
+allow_list = set()
+for run_id in RUN_ID:
+    for lane in metadata[metadata.RUN_ID == run_id]["LANE_NO"].unique().tolist():
+        allow_list.add(
+            frozenset(
+                {
+                    ("run_id", run_id),
+                    ("sample", config["pid"] + "_" + config["sample"]),
+                    ("lane", lane),
+                }
+            )
+        )
+
+
+filtered_product = filter_combinator(product, allow_list)
+
+allow_list_2 = set()
+for read in ["R1", "R2"]:
+    for run_id in RUN_ID:
+        for lane in metadata[metadata.RUN_ID == run_id]["LANE_NO"].unique().tolist():
+            allow_list_2.add(
+                frozenset(
+                    {
+                        ("run_id", run_id),
+                        ("sample", config["pid"] + "_" + config["sample"]),
+                        ("lane", lane),
+                        ("read", read),
+                    }
+                )
+            )
+
+filtered_product_2 = filter_combinator(product, allow_list_2)
+
+#######################################################
+######## extra params #################################
+### Since each tool can allow for mutliple parmas #####
+### we can provide them directly in the config file ###
+#######################################################
+
+if "extra_cutadapt_params" in config:
+    extra_cutadapt_params = config["extra_cutadapt_params"]
+else:
+    extra_cutadapt_params = ""
+
+
+# print(metadata)
+# print("blah")
+# print(filtered_product)
+# print("blah")
+# print(allow_list)
+
+
+def getFastq(wildcards, metadata, wrkdir, trim_adapters):
+    if trim_adapters:
+        fastq_r1 = [
+            wrkdir
+            / "fastq"
+            / wildcards.run_id
+            / "cutadapt"
+            / (wildcards.sample + "_R1_" + wildcards.lane + "_trim.fastq.gz"),
+            wrkdir
+            / "fastq"
+            / wildcards.run_id
+            / "cutadapt"
+            / (wildcards.sample + "_R2_" + wildcards.lane + "_trim.fastq.gz"),
+        ]
+    else:
+        fastq_r1 = (
+            metadata[
+                (metadata["RUN_ID"] == wildcards.run_id)
+                & (metadata["LANE_NO"] == wildcards.lane)
+                & (metadata["SAMPLE_NAME"] == wildcards.sample)
+            ]
+            .sort_values("READ")["FASTQ_FILE"]
+            .values
+        )
+    if len(fastq_r1) != 2:
+        print(fastq_r1)
+        raise ValueError("Expected to two file R1 and R2")
+
+    return fastq_r1
+
+
 bamfile = config["bamfile"]

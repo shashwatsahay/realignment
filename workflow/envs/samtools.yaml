@@ -4,3 +4,4 @@ channels:
   - bioconda
 dependencies:
   - samtools=1.18
+  - bwa=0.7.17

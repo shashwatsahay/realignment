@@ -1,16 +1,9 @@
-def getBAM(wildcards):
-    if wildcards.sample == config["pid"] + "_" + config["sample"]:
-        return wrkdir / "alignments" / (wildcards.sample + "_aln.bam")
-    else:
-        return (wrkdir / "alignments" / (wildcards.sample + ".bam"),)
-
-
 rule sort_index:
     input:
-        bam=getBAM,
+        bam=wrkdir / "alignments" / "{sample}.bam",
     output:
-        bam=wrkdir / "alignments" / "{sample}.sorted.bam",
-        bai=wrkdir / "alignments" / "{sample}.sorted.bam.bai",
+        bam=temp(wrkdir / "alignments" / "{sample}.sorted.bam"),
+        bai=temp(wrkdir / "alignments" / "{sample}.sorted.bam.bai"),
     conda:
         "../envs/samtools.yaml"
     threads: 8
@@ -28,4 +21,4 @@ rule sort_index:
     shell:
         " ( "
         " samtools sort --threads 8 -m{params.mem_thread}m -o {output.bam}##idx##{output.bai} {input.bam} -T {resources.tmpdir} --write-index"
-        " )"
+        " ) &> {log} "
