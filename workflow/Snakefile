@@ -33,9 +33,7 @@ rule all:
             / "cutadapt"
             / "{sample}_{read}_{lane}_trim_fastqc.html",
             filtered_product_2,
-            run_id=RUN_ID,
             sample=config["pid"] + "_" + config["sample"],
-            lane=LANE,
             read=["R1", "R2"],
         ),
         expand(
@@ -45,9 +43,7 @@ rule all:
             / "cutadapt"
             / "{sample}_{read}_{lane}_trim_fastqc.zip",
             filtered_product_2,
-            run_id=RUN_ID,
             sample=config["pid"] + "_" + config["sample"],
-            lane=LANE,
             read=["R1", "R2"],
         ),
         expand(

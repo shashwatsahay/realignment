@@ -41,14 +41,10 @@ rule cutadapt:
     params:
         extra_cutadapt_params=extra_cutadapt_params,
     output:
-        fastq_r1=temp(
-            wrkdir / "fastq" / "{run_id}" / "cutadapt" / "{sample}_R1_trim.fastq.gz"
-        ),
-        fastq_r2=temp(
-            wrkdir / "fastq" / "{run_id}" / "cutadapt" / "{sample}_R2_trim.fastq.gz"
-        ),
+        fastq_r1=temp(wrkdir / "fastq" / "cutadapt" / "{sample}_R1_trim.fastq.gz"),
+        fastq_r2=temp(wrkdir / "fastq" / "cutadapt" / "{sample}_R2_trim.fastq.gz"),
     log:
-        logdir / "cutadapt/{run_id}_{sample}.log",
+        logdir / "cutadapt/{sample}.log",
     threads: 8
     resources:
         mem_mb=8000,

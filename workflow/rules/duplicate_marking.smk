@@ -1,7 +1,7 @@
 rule duplicates:
     input:
-        bam=wrkdir / "alignments" / "{sample}.merged.sorted.bam",
-        bai=wrkdir / "alignments" / "{sample}.merged.sorted.bam.bai",
+        bam=wrkdir / "alignments" / "{sample}.aln.sorted.bam",
+        bai=wrkdir / "alignments" / "{sample}.aln.sorted.bam.bai",
     output:
         bam=temp(wrkdir / "alignments" / "{sample}_dedup.bam"),
     conda:
